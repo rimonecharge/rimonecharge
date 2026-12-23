@@ -251,11 +251,4 @@
     btn.disabled = busy;
     btn.innerHTML = label;
   }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
 })();
