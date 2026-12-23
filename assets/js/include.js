@@ -15,6 +15,8 @@
  */
 
 (function () {
+  loadAnalytics();
+
   const ready = new Promise((resolve) => {
     whenDocumentParsed(() => {
       const slots = Array.from(document.querySelectorAll('[data-include]'));
@@ -80,5 +82,14 @@
     document.querySelectorAll('[data-current-year]').forEach((el) => {
       el.textContent = year;
     });
+  }
+
+  // ---------- Load site analytics once on every page ----------
+  function loadAnalytics() {
+    if (document.querySelector('script[src*="assets/js/analytics.js"]')) return;
+    const script = document.createElement('script');
+    script.src = 'assets/js/analytics.js';
+    script.async = true;
+    document.head.appendChild(script);
   }
 })();

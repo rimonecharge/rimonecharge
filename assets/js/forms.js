@@ -74,11 +74,17 @@
 
       send(subject, fields)
         .then(function () {
+          if (window.RimoneAnalytics) {
+            window.RimoneAnalytics.track('form_submit_success', { form_name: subject });
+          }
           form.reset();
           toggleConditionalRows(form);
           setStatus(status, 'success', 'Thanks — your message is on its way. Our team will get back to you shortly.');
         })
         .catch(function (err) {
+          if (window.RimoneAnalytics) {
+            window.RimoneAnalytics.track('form_submit_error', { form_name: subject });
+          }
           // Surfaced for whoever is debugging delivery; visitors see the notice below.
           if (window.console) {
             console.warn('[rimone] form delivery failed:', err && err.message);
