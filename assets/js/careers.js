@@ -26,7 +26,7 @@
       location: 'Remote',
       stipend: '₹4,000 – ₹6,000 / month',
       deadline: '15 Apr 2026, 6:00 pm',
-      open: true,
+      open: false,
       applyLink: 'https://forms.gle/Uc8R22jZMmc2G7p36',
       summary:
         'Build and maintain our internal dashboard and customer-facing web interfaces in React.',

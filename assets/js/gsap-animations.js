@@ -4,27 +4,34 @@
  * All card/element animations use fromTo to ensure visibility before scroll trigger fires.
  */
 
-gsap.registerPlugin(ScrollTrigger);
-
-// Runs once include.js has injected the shared header and footer, so the
-// header/footer animations below always find their elements.
-RimoneLayout.onReady(() => {
-  if (prefersSimpleMotion()) {
-    revealContentWithoutScrollTriggers();
-    return;
+if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') {
+  console.warn('[animations] GSAP not loaded; skipping scroll animations.');
+} else {
+  gsap.registerPlugin(ScrollTrigger);
+  if (typeof ScrollToPlugin !== 'undefined') {
+    gsap.registerPlugin(ScrollToPlugin);
   }
 
-  // ── Detect if it's the home page ──
-  const isHome = document.querySelector('.hero-section') !== null;
+  // Runs once include.js has injected the shared header and footer, so the
+  // header/footer animations below always find their elements.
+  RimoneLayout.onReady(() => {
+    if (prefersSimpleMotion()) {
+      revealContentWithoutScrollTriggers();
+      return;
+    }
 
-  if (isHome) {
-    initHomeAnimations();
-  } else {
-    initInnerPageAnimations();
-  }
+    // ── Detect if it's the home page ──
+    const isHome = document.querySelector('.hero-section') !== null;
 
-  initGlobalAnimations();
-});
+    if (isHome) {
+      initHomeAnimations();
+    } else {
+      initInnerPageAnimations();
+    }
+
+    initGlobalAnimations();
+  });
+}
 
 function prefersSimpleMotion() {
   return window.matchMedia('(max-width: 768px)').matches ||
@@ -55,26 +62,6 @@ function revealContentWithoutScrollTriggers() {
     y: 0,
     scale: 1
   });
-}
-
-// ═══════════════════════════════════════
-// Helper: animate elements with ScrollTrigger using fromTo
-// ═══════════════════════════════════════
-function animateOnScroll(selector, fromVars, toVars, staggerAmount) {
-  const elements = gsap.utils.toArray(selector);
-  if (!elements.length) return;
-  elements.forEach((el) => {
-    gsap.fromTo(el, fromVars, {
-      ...toVars,
-      scrollTrigger: {
-        trigger: el,
-        start: 'top 85%',
-        toggleActions: 'play none none none'
-      }
-    });
-  });
-  // Note: we don't use stagger here because each element gets its own ScrollTrigger
-  // For true stagger, we handle it separately below
 }
 
 // ═══════════════════════════════════════
@@ -124,13 +111,7 @@ function initHomeAnimations() {
     }
   });
 
-  // ── Header glassmorphism on scroll (triggers after hero ends) ──
-  ScrollTrigger.create({
-    trigger: '.hero-section',
-    start: 'bottom 80px',
-    end: 99999,
-    toggleClass: { className: 'scrolled', targets: '.site-header' }
-  });
+  // Header .scrolled state is managed by main.js (initHeaderState)
 
   // ── Feature Cards — use fromTo so cards are VISIBLE before scroll ──
   gsap.utils.toArray('.feature-card').forEach((card, i) => {
@@ -179,10 +160,13 @@ function initHomeAnimations() {
 
   // ── Stats Counter Animation ──
   document.querySelectorAll('.stat-number').forEach(el => {
-    const raw = el.textContent.replace(/[^0-9]/g, '');
-    const suffix = el.textContent.replace(/[0-9]/g, '');
-    const target = parseInt(raw);
-    if (!target) return;
+    const match = el.textContent.trim().match(/^([0-9]+(?:\.[0-9]+)?)(.*)$/);
+    if (!match) return;
+    const rawNum = match[1];
+    const suffix = match[2];
+    const target = parseFloat(rawNum);
+    const decimals = (rawNum.split('.')[1] || '').length;
+    if (!target || /[0-9]/.test(suffix)) return;
 
     ScrollTrigger.create({
       trigger: el,
@@ -194,9 +178,8 @@ function initHomeAnimations() {
           value: target,
           duration: 2,
           ease: 'power2.out',
-          snap: { value: 1 },
           onUpdate: () => {
-            el.textContent = Math.round(counter.value) + suffix;
+            el.textContent = counter.value.toFixed(decimals) + suffix;
           }
         });
       }
@@ -462,8 +445,9 @@ function initGlobalAnimations() {
     );
   });
 
-  // ── Stats bounce on scroll ──
+  // ── Stats bounce on scroll (skip stats already animated inside .two-col timelines) ──
   document.querySelectorAll('.stat-item').forEach((stat) => {
+    if (stat.closest('.two-col')) return;
     gsap.fromTo(stat,
       { y: 30, autoAlpha: 0, scale: 0.85 },
       {
@@ -479,23 +463,25 @@ function initGlobalAnimations() {
     );
   });
 
-  // ── Image reveal on scroll (lazy-like) ──
-  document.querySelectorAll('.col-image img, .section img').forEach((img) => {
-    if (img.closest('.hero-section') || img.closest('.site-header') || img.closest('.site-footer')) return;
-    gsap.fromTo(img,
-      { scale: 0.94, autoAlpha: 0 },
-      {
-        scale: 1, autoAlpha: 1,
-        duration: 0.9,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: img,
-          start: 'top 88%',
-          toggleActions: 'play none none none'
+  // ── Image reveal on scroll (home only; inner pages handle .section img in initInnerPageAnimations) ──
+  if (document.querySelector('.hero-section') !== null) {
+    document.querySelectorAll('.col-image img, .section img').forEach((img) => {
+      if (img.closest('.hero-section') || img.closest('.site-header') || img.closest('.site-footer') || img.closest('.feature-card') || img.closest('.clients-marquee')) return;
+      gsap.fromTo(img,
+        { scale: 0.94, autoAlpha: 0 },
+        {
+          scale: 1, autoAlpha: 1,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: img,
+            start: 'top 88%',
+            toggleActions: 'play none none none'
+          }
         }
-      }
-    );
-  });
+      );
+    });
+  }
 
   // ── Footer social icon hover ──
   document.querySelectorAll('.footer-social a').forEach((icon) => {
